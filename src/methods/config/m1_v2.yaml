@@ -1,0 +1,63 @@
+
+# M1: Actor-Aware Contrastive Image-to-Speaker Mapper
+
+experiment:
+  name: m1-v2-regression
+  seed: 42
+  output_dir: outputs/m1-v2
+
+data:
+  root: .
+  image_encoder: clip-l14
+  speaker_encoder: qwen-speaker
+
+  split_file: splits/main.csv
+  speaker_prototypes: data/embeddings/qwen-speaker/speaker_prototypes.npz
+  speaker_split: data/embeddings/qwen-speaker/split.json
+
+  train_image_sampling: random
+  eval_image_sampling: mean
+
+model:
+  input_dim: 768
+  hidden_dim: 1024
+  output_dim: 2048
+  normalize_output: false
+
+loss:
+  temperature: 0.07
+  lambda_cosine: 1.0
+  lambda_mse: 1.0
+
+training:
+  epochs: 100
+  batch_size: 64
+  num_workers: 0
+
+  optimizer:
+    name: adamw
+    learning_rate: 0.0001
+    weight_decay: 0.01
+
+  max_grad_norm: 1.0
+
+  early_stopping:
+    enabled: true
+    patience: 15
+    monitor: val_mrr
+    mode: max
+
+  checkpoint:
+    save_best: true
+    save_last: true
+
+evaluation:
+  batch_size: 128
+  gallery: split
+  metrics:
+    - cosine
+    - r1
+    - r5
+    - mrr
+
+device: auto

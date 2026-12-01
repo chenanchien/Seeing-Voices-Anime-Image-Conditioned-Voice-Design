@@ -43,6 +43,7 @@ embed = [
 train = [
     { name = "pandas" },
     { name = "pytest" },
+    { name = "pyyaml" },
     { name = "scikit-learn" },
     { name = "torch" },
     { name = "tqdm" },
@@ -71,6 +72,7 @@ provides-extras = ["embed"]
 train = [
     { name = "pandas", specifier = ">=3.1.1" },
     { name = "pytest", specifier = ">=8.0" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "torch", specifier = ">=2.4" },
     { name = "tqdm", specifier = ">=4.66" },

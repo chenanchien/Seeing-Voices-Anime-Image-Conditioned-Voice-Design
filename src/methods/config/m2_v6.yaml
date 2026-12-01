@@ -1,0 +1,40 @@
+name: m2-v6-prototype-x0
+model:
+  speaker_dim: 2048
+  image_dim: 768
+  hidden_dim: 512
+  num_blocks: 4
+  time_embedding_dim: 128
+  dropout: 0.0
+  condition_dropout: 0.1
+diffusion:
+  num_timesteps: 1000
+  sample_steps: 50
+objective:
+  lambda_terminal: 1.0
+  lambda_cosine: 0.5
+  lambda_norm: 1.0
+  lambda_contrastive: 0.1
+  lambda_rank: 0.2
+  temperature: 0.1
+  margin: 0.05
+training:
+  seed: 42
+  epochs: 200
+  batch_size: 64
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  grad_clip: 1.0
+  patience_evaluations: 12
+evaluation:
+  every_epochs: 5
+  seeds: [101, 202, 303]
+  steps: 50
+  batch_size: 64
+  cfg_scale: 1.0
+  thresholds:
+    max_raw_norm_mape: 0.10
+    max_raw_norm_p90: 0.20
+    max_residual_norm_mape: 0.25
+    min_centered_cosine: 0.10
+    min_condition_gap: 0.02
