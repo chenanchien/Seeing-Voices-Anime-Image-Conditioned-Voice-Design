@@ -1,0 +1,611 @@
+<title>Seeing Voices Listening Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: one character per screen, portrait beside a stack of four anonymous clips, progress rail on top */
+:root {
+  --bg: #f3f4f1; --panel: #ffffff; --ink: #1d2422; --muted: #5d6965; --line: #d8ddd9;
+  --accent: #1f6f66; --accent-soft: #dcece8; --warn: #a3501c;
+  --display: "Zen Kaku Gothic New", "Noto Sans TC", "Hiragino Sans", system-ui, sans-serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141a19; --panel: #1c2422; --ink: #e6ecea; --muted: #9aa8a4; --line: #2f3a37;
+  --accent: #5cc0b3; --accent-soft: #20403b; --warn: #e39a64; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141a19; --panel: #1c2422; --ink: #e6ecea; --muted: #9aa8a4; --line: #2f3a37;
+  --accent: #5cc0b3; --accent-soft: #20403b; --warn: #e39a64; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6 }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px }
+h1 { font-family: var(--display); font-size: 1.6rem; margin: 0; text-wrap: balance; letter-spacing: .01em }
+h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 }
+p { margin: 0; max-width: 65ch }
+.muted { color: var(--muted) }
+.rail { display: grid; gap: 6px }
+.rail-top { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden }
+.bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s }
+.intro { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px }
+.intro ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px }
+.trial { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: start }
+@media (max-width: 640px) { .trial { grid-template-columns: minmax(0, 1fr) } }
+.portrait { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px }
+.portrait img { width: 100%; aspect-ratio: 1; object-fit: contain; max-width: 100% }
+.tag { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.clips { display: grid; gap: 10px; min-width: 0 }
+.clip { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: center }
+.clip.rated { border-color: var(--accent) }
+.play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--bg);
+  font-size: 1rem; cursor: pointer; grid-row: span 2; display: grid; place-items: center }
+.play:focus-visible, .score button:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.clip-name { font-family: var(--display); font-weight: 700 }
+.score { display: flex; gap: 6px; flex-wrap: wrap }
+.score button { min-width: 40px; height: 36px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  border-radius: 6px; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums }
+.score button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700 }
+.scale { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); gap: 8px }
+label.fam { display: flex; gap: 8px; align-items: center; font-size: .92rem }
+.nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center }
+.btn { font: inherit; font-weight: 500; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--bg); cursor: pointer }
+.btn.ghost { background: transparent; color: var(--accent) }
+.btn:disabled { opacity: .4; cursor: default }
+.status { font-size: .85rem; color: var(--muted) }
+.status.err { color: var(--warn) }
+textarea { width: 100%; min-height: 120px; font: .8rem/1.4 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box }
+.match-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.opt { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 8px; min-width: 0 }
+.opt.chosen { border-color: var(--accent); background: var(--accent-soft) }
+.zoomable { border: 0; padding: 0; background: none; cursor: zoom-in; display: block; width: 100% }
+.zoomable img { width: 100%; aspect-ratio: 1; object-fit: contain; max-width: 100%; display: block }
+.pick { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer }
+.opt.chosen .pick { background: var(--accent); color: var(--bg); font-weight: 700 }
+.pick:focus-visible, .zoomable:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.zoom { position: fixed; inset: 0; z-index: 20; background: rgba(10, 14, 13, .82); display: grid; place-items: center; cursor: zoom-out;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)) }
+.zoom img { max-width: 100%; max-height: 100%; object-fit: contain }
+.kcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px }
+.kcard { font: inherit; text-align: left; display: grid; gap: 8px; padding: 22px; border-radius: 12px; cursor: pointer;
+  border: 2px solid var(--line); background: var(--panel); color: var(--ink) }
+.kcard:hover, .kcard:focus-visible { border-color: var(--accent); outline: none }
+.kcard strong { font-family: var(--display); font-size: 1.3rem }
+.big { font-family: var(--display); font-size: 2rem; margin: 0 }
+.prof { display: grid; gap: 10px; border: 0; padding: 0; margin: 0 }
+.prof-q { display: grid; gap: 6px }
+.prof-q > span { font-weight: 500 }
+.prof-opts { display: flex; gap: 8px; flex-wrap: wrap }
+.prof-opts label { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: var(--bg) }
+.prof-opts input:checked + span { font-weight: 700; color: var(--accent) }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap }
+.tab { font: inherit; display: grid; gap: 0; text-align: left; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); min-width: 0 }
+.tab small { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums }
+.tab[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft) }
+.tab.done small { color: var(--accent) }
+.tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+/* demo: labeled side-by-side clips per character, method colors match the poster */
+.dchar { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 640px) { .dchar { grid-template-columns: minmax(0, 1fr) } .dchar .zoomable img { max-height: 260px } }
+.dhead { display: grid; gap: 4px }
+.dname { font-family: var(--display); font-weight: 700; font-size: 1.1rem }
+.dnote { font-size: .85rem; color: var(--warn) }
+.drows { display: grid; gap: 8px; min-width: 0 }
+.drow { display: grid; grid-template-columns: auto minmax(0, 1fr) 112px; gap: 2px 12px; align-items: center;
+  padding: 8px 10px; border-radius: 8px; background: var(--bg) }
+.drow .play { width: 40px; height: 40px; background: var(--mc); color: #fff }
+.drow.real .play { color: var(--bg) }
+.dlab { font-weight: 700 } .dlab small { font-weight: 400; color: var(--muted); margin-left: 6px }
+.dtext { font-size: .82rem; color: var(--muted); font-family: var(--display); overflow-wrap: anywhere }
+.dsim { grid-row: span 2; display: grid; gap: 3px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.dsim i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden }
+.dsim i b { display: block; height: 100%; background: var(--mc) }
+@media (max-width: 480px) { .drow { grid-template-columns: auto minmax(0, 1fr) } .dsim, .dtext { grid-row: auto; grid-column: 2 } }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none } }
+</style>
+
+<div class="wrap">
+  <header class="rail">
+    <div class="nav"><h1 id="title">Seeing Voices 聽感測試</h1><button class="btn ghost" id="nextvis" hidden>Next visitor</button></div>
+    <div class="rail-top"><span id="prog-text">共 24 個角色</span><span id="save-state" class="status"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <nav class="tabs" id="tabs" aria-label="測驗部分"></nav>
+  </header>
+
+  <section class="intro" id="intro">
+    <h2>這份測試在問什麼</h2>
+    <p>每一頁有一張遊戲角色的立繪，以及 3 段日文語音（A–C）。請依「這個聲音跟這張圖的角色合不合」給每段 1–5 分。</p>
+    <ol>
+      <li>3 段的順序已打亂，也不會告訴你是哪個方法產生的。</li>
+      <li>3 段念的是同一句話。只評聲音跟角色外型的契合度，不評音質。</li>
+      <li>如果你認得這個角色、聽過原本的配音，請勾選下方的選項。</li>
+      <li>共 24 頁，約 10 分鐘。每翻一頁就會自動存檔，中途離開下次會接著做。</li>
+    </ol>
+    <div id="prof"></div>
+    <div><button class="btn" id="start">開始</button></div>
+  </section>
+
+  <section id="trial" hidden>
+    <div class="trial">
+      <div class="portrait">
+        <button class="zoomable" id="imgbtn" aria-label="放大圖片"><img id="img" alt="角色立繪"></button>
+        <span class="tag" id="game"></span>
+      </div>
+      <div class="clips">
+        <div class="scale" id="scale"><span>1 完全不合</span><span>3 普通</span><span>5 非常合</span></div>
+        <div id="clips" class="clips"></div>
+        <label class="fam"><input type="checkbox" id="familiar"> <span id="famtext">我認得這個角色、聽過原本的配音</span></label>
+      </div>
+    </div>
+    <div class="nav" style="margin-top:20px">
+      <button class="btn ghost" id="prev">上一頁</button>
+      <span class="status" id="need"></span>
+      <button class="btn" id="next" disabled>下一頁</button>
+    </div>
+  </section>
+
+  <section id="match" hidden>
+    <div class="intro" style="margin-bottom:16px">
+      <div class="match-top">
+        <button class="play" id="mplay" aria-label="播放聲音">▶</button>
+        <div><h2 id="mq">這是哪個角色的聲音？</h2><p class="muted" id="mhint">按「選這張」選出你覺得最像的角色，點圖片可以放大。沒把握也請憑直覺選。</p></div>
+      </div>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div class="nav" style="margin-top:20px">
+      <button class="btn ghost" id="mprev">上一題</button>
+      <span class="status" id="mneed"></span>
+      <button class="btn" id="mnext" disabled>下一題</button>
+    </div>
+  </section>
+
+  <section class="intro" id="kwelcome" hidden>
+    <p class="big">Can you hear a character from their picture?</p>
+    <p>We trained models that design a voice from an anime character's artwork. Try them out: every answer helps our evaluation. Answers are anonymous. Headphones recommended.</p>
+    <div id="kprof"></div>
+    <div class="kcards">
+      <button class="kcard" id="kgo-match"><strong>Whose voice is it?</strong><span>Hear one voice and pick the character it belongs to, out of three. 5 quick questions, about 1 minute.</span></button>
+      <button class="kcard" id="kgo-rate"><strong>Does it fit?</strong><span>Hear three generated voices for one character and rate how well each fits the picture. 5 characters, about 2 minutes.</span></button>
+      <button class="kcard" id="kgo-demo"><strong>Hear the models</strong><span>Real voice actors next to every model, labeled. Best after the quizzes, so they stay blind.</span></button>
+    </div>
+  </section>
+
+  <section id="demo" hidden>
+    <div class="intro" style="margin-bottom:16px">
+      <h2>Real voices next to every model</h2>
+      <p>Six test characters the models never saw, picked to show typical results and one failure. None of them appear in the quizzes. The real clip is a different line from the character's own voice actor.</p>
+      <p class="muted">Similarity: how close each voice is to the character's real voice, scored by a speaker-verification model (WavLM, cosine). Oracle feeds the TTS the true voice, so it marks the best the TTS can do.</p>
+      <div><button class="btn ghost" id="dback" hidden>Back</button></div>
+    </div>
+    <div class="clips" id="dlist"></div>
+  </section>
+
+  <section class="intro" id="kround" hidden>
+    <p class="big" id="kscore"></p>
+    <p id="kmsg"></p>
+    <div class="nav" style="justify-content:flex-start">
+      <button class="btn" id="kmore">5 more</button>
+      <button class="btn ghost" id="kother"></button>
+      <button class="btn ghost" id="kdone">I'm done</button>
+    </div>
+  </section>
+
+  <section class="intro" id="mdone" hidden>
+    <h2>配對題完成，謝謝你</h2>
+    <p id="mdone-msg"></p>
+  </section>
+
+  <section class="intro" id="done" hidden>
+    <h2>完成，謝謝你</h2>
+    <p id="done-msg"></p>
+    <div id="fallback" hidden>
+      <p>你的結果沒辦法自動存進共用資料庫（可能是沒有寫入權限）。請按下方按鈕複製結果碼，貼給 Kevin。</p>
+      <textarea id="code" readonly></textarea>
+      <div style="margin-top:8px"><button class="btn" id="copy">複製結果碼</button> <span class="status" id="copied"></span></div>
+    </div>
+    <div id="more" hidden>
+      <p>還有一組不同的 24 個角色，有空的話歡迎繼續做（選填，約 10 分鐘）。</p>
+      <div style="margin-top:8px"><button class="btn" id="other">做另一組</button></div>
+    </div>
+    <div id="matchcta">
+      <p>還有一份配對題：每題聽一段聲音，從 3 張角色圖裡選出是誰的聲音（35 題，用的是另一批角色，約 6 分鐘）。如果你也要做另一組評分，請先做完評分再做配對題。</p>
+      <div style="margin-top:8px"><button class="btn" id="tomatch">做配對題</button></div>
+    </div>
+    <div><button class="btn ghost" id="review">回頭檢查這組答案</button></div>
+  </section>
+</div>
+<div class="zoom" id="zoom" hidden><img id="zoomimg" alt=""></div>
+
+<script>
+const LETTERS = ["A", "B", "C", "D"];
+const $ = id => document.getElementById(id);
+// sets: per-set progress {order: [item index], pos, done}; cur: the set on screen
+let profile = {};
+let items = [], mitems = [], sets = {}, cur = 1, first = 1, state = { ratings: {}, familiar: {} }, match = null, mode = "rate";
+let db = null, uid = null, saving = Promise.resolve(), dbOk = false;
+// kiosk (#kiosk on the owner's account): anonymous visitors in short rounds, each saved as its own
+// responses/kiosk-* document on every confirmed answer; English UI
+const kiosk = location.hash === "#kiosk", ROUND = 5;
+let roundStart = 0;
+const L = (zh, en) => kiosk ? en : zh;
+if (kiosk) document.getElementById("intro").hidden = true;
+const audio = new Audio();
+let playing = null;
+
+function lsGet() { try { return JSON.parse(localStorage.getItem("svlt3") || "null") } catch { return null } }
+function lsSet() { if (kiosk) return; try { localStorage.setItem("svlt3", JSON.stringify(snapshot())) } catch {} }
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h }
+function newSet(n) { return { order: shuffle(items.map((it, i) => it.set === n ? i : -1).filter(i => i >= 0)), pos: 0, done: false } }
+function valid(x) { return x && x.v === 3 && x.sets && Object.values(x.sets).every(t => t.order.every(i => items[i])) }
+function load(x) {
+  // stored snapshots are frozen: work on a copy
+  x = JSON.parse(JSON.stringify(x));
+  sets = x.sets; cur = x.cur; first = x.first; state = { ratings: x.ratings || {}, familiar: x.familiar || {} };
+  sets[cur] ||= newSet(cur); mode = x.mode || "rate";
+  // matching trials from before the task moved to its own characters are dropped
+  match = x.match && x.match.v === 2 ? x.match : null;
+  profile = x.profile || {};
+  if (!match && mode === "match") mode = "rate";
+}
+function snapshot() { return { v: 3, ...(kiosk ? { kiosk: true } : {}), sets, cur, first, ratings: state.ratings, familiar: state.familiar, match, mode, profile, updatedAt: new Date().toISOString() } }
+function S() { return sets[cur] }
+
+function setSave(text, err) { $("save-state").textContent = text; $("save-state").className = "status" + (err ? " err" : "") }
+
+function save() {
+  lsSet();
+  if (!db || !uid) return Promise.resolve();
+  const doc = snapshot();
+  saving = saving.then(() => db.doc("responses/" + uid).set(doc))
+    .then(() => { dbOk = true; setSave(L("已存檔", "Saved")) })
+    .catch(e => { dbOk = false; setSave(L("無法存到共用資料庫，結果先存在這台裝置", "Could not save this answer"), true); console.warn(e) });
+  return saving;
+}
+
+function renderTrial() {
+  const s = S(), it = items[s.order[s.pos]];
+  $("img").src = it.img;
+  $("game").textContent = (kiosk ? "" : "第 " + (s.pos + 1) + " 頁 · ") + it.game;
+  $("familiar").checked = !!state.familiar[it.id];
+  const box = $("clips"); box.textContent = "";
+  const r = state.ratings[it.id] || {};
+  it.clips.forEach((cid, k) => {
+    const row = document.createElement("div"); row.className = "clip" + (r[cid] ? " rated" : "");
+    const btn = document.createElement("button"); btn.className = "play"; btn.setAttribute("aria-label", L("播放 ", "Play ") + LETTERS[k]); btn.textContent = "▶";
+    btn.onclick = () => toggle(cid, btn);
+    const name = document.createElement("div"); name.className = "clip-name"; name.textContent = L("聲音 ", "Voice ") + LETTERS[k];
+    const sc = document.createElement("div"); sc.className = "score"; sc.setAttribute("role", "group"); sc.setAttribute("aria-label", L("聲音 " + LETTERS[k] + " 的分數", "Score for voice " + LETTERS[k]));
+    for (let v = 1; v <= 5; v++) {
+      const b = document.createElement("button"); b.textContent = v; b.setAttribute("aria-pressed", r[cid] === v ? "true" : "false");
+      b.onclick = () => { (state.ratings[it.id] ||= {})[cid] = v; renderTrial(); };
+      sc.appendChild(b);
+    }
+    row.append(btn, name, sc); box.appendChild(row);
+  });
+  const n = it.clips.filter(c => r[c]).length;
+  $("next").disabled = n < it.clips.length;
+  $("next").textContent = kiosk ? "Next" : s.pos === s.order.length - 1 ? "完成" : "下一頁";
+  $("need").textContent = n < it.clips.length ? L("還有 " + (it.clips.length - n) + " 段沒評分", "Rate all three voices to continue") : "";
+  $("prev").disabled = s.pos === 0; $("prev").hidden = kiosk;
+  if (kiosk) kprog(s.pos);
+  else {
+    $("prog-text").textContent = (cur === first ? "" : "加做組 · ") + "第 " + (s.pos + 1) + " / " + s.order.length + " 頁";
+    $("prog").style.width = (100 * s.pos / s.order.length) + "%";
+  }
+  renderTabs();
+}
+
+function toggle(cid, btn) {
+  if (playing === cid && !audio.paused) { audio.pause(); btn.textContent = "▶"; return }
+  document.querySelectorAll(".play").forEach(b => b.textContent = "▶");
+  audio.src = "a/" + cid + ".mp3"; playing = cid;
+  audio.play().then(() => { btn.textContent = "❚❚" }).catch(() => {});
+  audio.onended = () => { btn.textContent = "▶" };
+}
+
+function show(view) { for (const v of ["intro", "trial", "done", "match", "mdone", "kwelcome", "kround", "demo"]) $(v).hidden = view !== v; renderTabs() }
+
+// labeled demo (#demo, or the third kiosk card): characters outside both blind tasks
+const METHODS = {
+  Real: ["Real", "voice actor", "var(--ink)"], Oracle: ["Oracle", "TTS + true voice", "#7a7a7a"],
+  B1: ["B1", "image → text → voice", "#8e8e8e"], B2: ["B2", "regression", "#2A9D8F"],
+  M1: ["M1", "contrastive, ours", "#E07A3F"], M2: ["M2", "diffusion, ours", "#5B5EA6"],
+};
+let ditems = null;
+async function showDemo() {
+  audio.pause();
+  try { ditems ||= await fetch("demo.json").then(r => r.json()) } catch { setSave("Could not load the examples", true); return }
+  const box = $("dlist"); box.textContent = "";
+  for (const it of ditems) {
+    const card = document.createElement("div"); card.className = "dchar";
+    const head = document.createElement("div"); head.className = "dhead";
+    const z = document.createElement("button"); z.className = "zoomable"; z.setAttribute("aria-label", "Enlarge picture");
+    const img = document.createElement("img"); img.src = it.img; img.alt = it.name; z.appendChild(img); z.onclick = () => zoom(it.img);
+    const nm = document.createElement("div"); nm.className = "dname"; nm.textContent = it.name;
+    const tg = document.createElement("span"); tg.className = "tag";
+    tg.textContent = it.game + " · " + (it.g === "f" ? "female" : "male") + (it.seen ? "" : " · unseen actor");
+    head.append(z, nm, tg);
+    if (it.note) { const n = document.createElement("p"); n.className = "dnote"; n.textContent = it.note; head.appendChild(n) }
+    const rows = document.createElement("div"); rows.className = "drows";
+    for (const c of it.clips) {
+      const [lab, sub, col] = METHODS[c.m];
+      const row = document.createElement("div"); row.className = "drow" + (c.m === "Real" ? " real" : ""); row.style.setProperty("--mc", col);
+      const btn = document.createElement("button"); btn.className = "play"; btn.setAttribute("aria-label", "Play " + lab); btn.textContent = "▶";
+      btn.onclick = () => toggle(c.f, btn);
+      const l = document.createElement("div"); l.className = "dlab"; l.textContent = lab;
+      const s = document.createElement("small"); s.textContent = sub; l.appendChild(s);
+      const sim = document.createElement("div"); sim.className = "dsim";
+      if (c.secs != null) {
+        // bar spans similarity 0.5 to 1, where nearly all of our outputs fall
+        const bar = document.createElement("i"), fill = document.createElement("b");
+        fill.style.width = Math.max(0, Math.min(100, (c.secs - .5) * 200)) + "%"; bar.appendChild(fill);
+        const v = document.createElement("span"); v.textContent = "similarity " + c.secs.toFixed(2);
+        sim.append(v, bar);
+      } else sim.textContent = "reference";
+      const t = document.createElement("div"); t.className = "dtext"; t.textContent = c.text || "";
+      row.append(btn, l, sim, t); rows.appendChild(row);
+    }
+    card.append(head, rows); box.appendChild(card);
+  }
+  $("prog-text").textContent = ""; $("prog").style.width = "0%";
+  show("demo"); window.scrollTo(0, 0);
+}
+function kprog(pos) {
+  const k = pos - roundStart;
+  $("prog-text").textContent = "Question " + (k + 1) + " of " + ROUND;
+  $("prog").style.width = (100 * k / ROUND) + "%";
+}
+
+function go(d) {
+  audio.pause();
+  const s = S();
+  if (kiosk) {
+    s.pos++; save();
+    if (s.pos - roundStart >= ROUND || s.pos >= s.order.length) kround("rate"); else { renderTrial(); window.scrollTo(0, 0) }
+    return;
+  }
+  if (d > 0 && s.pos === s.order.length - 1) { finish(); return }
+  s.pos = Math.max(0, Math.min(s.order.length - 1, s.pos + d));
+  save(); renderTrial(); window.scrollTo(0, 0);
+}
+
+function finish() {
+  S().done = true; show("done"); $("prog").style.width = "100%";
+  $("prog-text").textContent = "這組 " + S().order.length + " 頁完成";
+  const other = cur === 1 ? 2 : 1;
+  $("more").hidden = !!(sets[other] && sets[other].done);
+  $("matchcta").hidden = !!(match && match.done); mode = "rate";
+  save().then(() => {
+    $("done-msg").textContent = dbOk ? "你的評分已經存進共用資料庫，不需要另外回傳。" : "";
+    $("fallback").hidden = dbOk;
+    $("code").value = JSON.stringify({ ratings: state.ratings, familiar: state.familiar, match });
+  });
+}
+
+function ratedIn(n) { return items.filter(it => it.set === n && it.clips.every(c => (state.ratings[it.id] || {})[c])).length }
+function renderTabs() {
+  if (!items.length || kiosk) return;
+  const nav = $("tabs"); nav.textContent = "";
+  const onScreen = !$("intro").hidden ? null : (mode === "match" ? "match" : cur);
+  const tabs = [1, 2].map(n => {
+    const tot = items.filter(it => it.set === n).length, k = ratedIn(n), done = sets[n] && sets[n].done;
+    return { id: n, title: "評分・第" + (n === 1 ? "一" : "二") + "組" + (n === first ? "（你的組）" : ""),
+             sub: done ? "完成" : sets[n] ? k + " / " + tot + " 頁" : "未開始", done };
+  });
+  const answered = match ? match.trials.filter(t => t.ans).length : 0;
+  tabs.push({ id: "match", title: "配對題", sub: match && match.done ? "完成" : match ? answered + " / " + match.trials.length + " 題" : "未開始（建議最後做）", done: match && match.done });
+  for (const t of tabs) {
+    const b = document.createElement("button"); b.className = "tab" + (t.done ? " done" : "");
+    b.setAttribute("aria-current", onScreen === t.id ? "true" : "false");
+    const a = document.createElement("span"); a.textContent = t.title;
+    const sm = document.createElement("small"); sm.textContent = t.sub;
+    b.append(a, sm); b.onclick = () => goTab(t.id); nav.appendChild(b);
+  }
+}
+function goTab(id) {
+  audio.pause();
+  if (id === "match") { match ||= newMatch(); mode = "match" }
+  else { mode = "rate"; cur = id; sets[cur] ||= newSet(cur) }
+  save(); resume(); window.scrollTo(0, 0);
+}
+
+function resume() {
+  if (mode === "match" && match) { match.done ? matchDone() : (show("match"), renderMatch()); return }
+  S().done ? finish() : (show("trial"), renderTrial());
+}
+
+// matching task, on characters not used in the rating sets: one clip (any method, real voice included),
+// three same-gender portraits, forced choice
+function newMatch() {
+  const idx = shuffle(mitems.map((_, i) => i));
+  return { v: 2, pos: 0, done: false, trials: idx.map(t => {
+    const pool = shuffle(mitems.map((_, i) => i).filter(i => i !== t && mitems[i].g === mitems[t].g)).slice(0, 2);
+    const m = mitems[t].m;
+    return { clip: m[Math.floor(Math.random() * m.length)], opts: shuffle([t, ...pool]).map(i => mitems[i].id), tgt: mitems[t].id, ans: null };
+  }) };
+}
+function renderMatch() {
+  const t = match.trials[match.pos], byId = Object.fromEntries(mitems.map(it => [it.id, it]));
+  $("mplay").textContent = "▶";
+  const box = $("opts"); box.textContent = "";
+  t.opts.forEach((id, k) => {
+    // the picture only zooms; choosing takes the explicit button, so zooming never answers by accident
+    const card = document.createElement("div"); card.className = "opt" + (t.ans === id ? " chosen" : "");
+    const z = document.createElement("button"); z.className = "zoomable"; z.setAttribute("aria-label", L("放大選項 ", "Enlarge option ") + (k + 1));
+    const img = document.createElement("img"); img.src = byId[id].img; img.alt = "";
+    z.appendChild(img); z.onclick = () => zoom(byId[id].img);
+    const cap = document.createElement("span"); cap.className = "tag"; cap.textContent = byId[id].game;
+    const pick = document.createElement("button"); pick.className = "pick"; pick.setAttribute("aria-pressed", t.ans === id ? "true" : "false");
+    pick.textContent = t.ans === id ? L("已選這張", "Chosen") : L("選這張", "Pick this one");
+    pick.onclick = () => { t.ans = id; renderMatch() };
+    card.append(z, cap, pick); box.appendChild(card);
+  });
+  $("mnext").disabled = !t.ans;
+  $("mnext").textContent = kiosk ? "Next" : match.pos === match.trials.length - 1 ? "完成" : "下一題";
+  $("mneed").textContent = t.ans ? "" : L("請選一張圖", "Pick one character to continue");
+  $("mprev").disabled = match.pos === 0; $("mprev").hidden = kiosk;
+  if (kiosk) kprog(match.pos);
+  else {
+    $("prog-text").textContent = "配對題 · 第 " + (match.pos + 1) + " / " + match.trials.length + " 題";
+    $("prog").style.width = (100 * match.pos / match.trials.length) + "%";
+  }
+  renderTabs();
+}
+function mgo(d) {
+  audio.pause();
+  if (kiosk) {
+    match.pos++; save();
+    if (match.pos - roundStart >= ROUND || match.pos >= match.trials.length) kround("match"); else { renderMatch(); window.scrollTo(0, 0) }
+    return;
+  }
+  if (d > 0 && match.pos === match.trials.length - 1) { match.done = true; save(); matchDone(); return }
+  match.pos = Math.max(0, Math.min(match.trials.length - 1, match.pos + d));
+  save(); renderMatch(); window.scrollTo(0, 0);
+}
+function matchDone() {
+  show("mdone"); $("prog").style.width = "100%"; $("prog-text").textContent = "配對題完成";
+  saving.then(() => { $("mdone-msg").textContent = dbOk ? "答案已經存進共用資料庫。" : "答案沒能存進共用資料庫，請回到評分完成頁複製結果碼給 Kevin。" });
+}
+$("mplay").onclick = () => toggle(match.trials[match.pos].clip, $("mplay"));
+$("mprev").onclick = () => mgo(-1);
+$("mnext").onclick = () => mgo(1);
+$("tomatch").onclick = () => { match ||= newMatch(); mode = "match"; save(); resume(); window.scrollTo(0, 0) };
+
+// optional listener background (0-2 each), used to split expert and general listeners
+const PROF = [
+  { k: "ja", q: ["你的日文程度？", "How much Japanese do you understand?"],
+    o: [["完全不懂", "None"], ["懂一點", "A little"], ["能聽懂大部分", "Most of it"]] },
+  { k: "anime", q: ["你接觸動漫或手遊的頻率？", "How often do you watch anime or play anime-style games?"],
+    o: [["很少", "Rarely"], ["偶爾", "Sometimes"], ["經常", "Often"]] },
+];
+function renderProfile(box) {
+  box.textContent = "";
+  const fs = document.createElement("fieldset"); fs.className = "prof";
+  const lg = document.createElement("legend"); lg.className = "muted"; lg.textContent = L("先回答兩個選填問題（可以跳過）：", "Two optional questions first:");
+  fs.appendChild(lg);
+  for (const q of PROF) {
+    const row = document.createElement("div"); row.className = "prof-q";
+    const t = document.createElement("span"); t.textContent = L(...q.q);
+    const opts = document.createElement("div"); opts.className = "prof-opts";
+    q.o.forEach((o, v) => {
+      const lab = document.createElement("label");
+      const inp = document.createElement("input"); inp.type = "radio"; inp.name = box.id + "-" + q.k; inp.id = box.id + "-" + q.k + v;
+      inp.checked = profile[q.k] === v; inp.onchange = () => { profile[q.k] = v };
+      const sp = document.createElement("span"); sp.textContent = L(...o);
+      lab.append(inp, sp); opts.appendChild(lab);
+    });
+    row.append(t, opts); fs.appendChild(row);
+  }
+  box.appendChild(fs);
+}
+
+function zoom(src) { $("zoomimg").src = src; $("zoom").hidden = false }
+$("zoom").onclick = () => { $("zoom").hidden = true };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("zoom").hidden = true });
+$("imgbtn").onclick = () => zoom($("img").src);
+
+function newVisitor() {
+  audio.pause();
+  uid = "kiosk-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  state = { ratings: {}, familiar: {} };
+  sets = { k: { order: shuffle(items.map((_, i) => i)), pos: 0, done: false } }; cur = first = "k";
+  match = newMatch(); mode = "rate"; roundStart = 0; profile = {};
+  renderProfile($("kprof"));
+  $("prog-text").textContent = ""; $("prog").style.width = "0%"; setSave("");
+  show("kwelcome"); window.scrollTo(0, 0);
+}
+function kstart(kind) {
+  mode = kind === "match" ? "match" : "rate";
+  roundStart = kind === "match" ? match.pos : S().pos;
+  if (kind === "match") { show("match"); renderMatch() } else { show("trial"); renderTrial() }
+  window.scrollTo(0, 0);
+}
+function kround(kind) {
+  const left = kind === "match" ? match.trials.length - match.pos : S().order.length - S().pos;
+  if (kind === "match") {
+    const got = match.trials.slice(roundStart, match.pos).filter(t => t.ans === t.tgt).length;
+    $("kscore").textContent = "You got " + got + " of " + (match.pos - roundStart) + " right";
+    $("kmsg").textContent = "Guessing would get about 1 in 3. Some of the voices were the characters' real voice actors, the rest came from our models.";
+  } else {
+    $("kscore").textContent = "Thanks, " + (S().pos - roundStart) + " characters rated";
+    $("kmsg").textContent = "The three voices for each character came from three different models.";
+  }
+  $("kmore").hidden = left <= 0;
+  $("kmore").onclick = () => kstart(kind);
+  $("kother").textContent = kind === "match" ? "Try “Does it fit?”" : "Try “Whose voice is it?”";
+  $("kother").onclick = () => kstart(kind === "match" ? "rate" : "match");
+  $("prog").style.width = "100%"; $("prog-text").textContent = "";
+  show("kround"); window.scrollTo(0, 0);
+}
+$("kgo-match").onclick = () => kstart("match");
+$("kgo-rate").onclick = () => kstart("rate");
+$("kgo-demo").onclick = () => { $("dback").hidden = false; showDemo() };
+$("dback").onclick = () => { audio.pause(); show("kwelcome"); window.scrollTo(0, 0) };
+$("kdone").onclick = newVisitor;
+$("nextvis").onclick = newVisitor;
+
+$("start").onclick = () => { save(); resume() };
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("review").onclick = () => { S().pos = 0; show("trial"); renderTrial() };
+$("other").onclick = () => { mode = "rate"; cur = cur === 1 ? 2 : 1; sets[cur] ||= newSet(cur); save(); show("trial"); renderTrial(); window.scrollTo(0, 0) };
+$("familiar").onchange = e => { const s = S(); state.familiar[items[s.order[s.pos]].id] = e.target.checked };
+$("copy").onclick = () => {
+  navigator.clipboard.writeText($("code").value).then(() => { $("copied").textContent = "已複製" })
+    .catch(() => { $("code").select(); $("copied").textContent = "請手動複製選取的文字" });
+};
+
+function assign(n) { first = cur = n; sets = { [n]: newSet(n) } }
+
+async function boot() {
+  if (location.hash === "#demo") {
+    // examples only: no login or answers needed
+    $("intro").hidden = true; $("title").textContent = "Seeing Voices";
+    showDemo(); return;
+  }
+  try { [items, mitems] = await Promise.all(["items.json", "match.json"].map(f => fetch(f).then(r => r.json()))) } catch { setSave("題目載入失敗，請重新整理頁面", true); return }
+  const local = lsGet();
+  if (valid(local)) load(local); else assign(Math.random() < .5 ? 1 : 2);
+  $("prog-text").textContent = "共 " + S().order.length + " 個角色";
+  if (!kiosk) renderProfile($("prof"));
+  const [d, u] = window.claude ? await Promise.all([claude.use("db"), claude.use("user")]) : [null, null];
+  uid = u ? await u.id() : null;
+  if (!d || !uid) { setSave("未登入：結果只存在這台裝置，最後會給你結果碼"); return }
+  db = d;
+  if (kiosk) {
+    if (!(await u.isOwner())) { setSave("Kiosk mode only runs on the owner's account.", true); return }
+    $("title").textContent = "Seeing Voices";
+    $("nextvis").hidden = false;
+    $("scale").innerHTML = "<span>1 poor fit</span><span>3 okay</span><span>5 great fit</span>";
+    $("famtext").textContent = "I know this character's original voice";
+    $("mq").textContent = "Whose voice is this?";
+    $("mhint").textContent = "Press play, then pick the character you think it belongs to. Tap a picture to enlarge it.";
+    $("mplay").setAttribute("aria-label", "Play the voice");
+    newVisitor();
+    return;
+  }
+  try {
+    const snap = await db.doc("responses/" + uid).get();
+    const r = snap && snap.exists ? snap.data() : null;
+    if (valid(r)) { load(r); setSave("已接續上次進度") }
+    else {
+      // the owner already heard set 1 with the real voices, so starts on set 2
+      assign((await u.isOwner()) ? 2 : hash(uid) % 2 + 1);
+      setSave("登入完成，翻頁時自動存檔");
+    }
+  } catch (e) { setSave("讀取進度失敗，結果先存在這台裝置", true) }
+  $("prog-text").textContent = "共 " + S().order.length + " 個角色";
+  renderProfile($("prof"));
+  renderTabs();
+  if (!$("trial").hidden || !$("match").hidden) resume();
+}
+boot();
+</script>
