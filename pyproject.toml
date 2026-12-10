@@ -28,5 +28,15 @@ eval = [
     "pykakasi>=2.3",   # kana readings for Japanese CER
 ]
 
+[dependency-groups]
+train = [
+    "torch>=2.4",
+    "scikit-learn>=1.5",
+    "tqdm>=4.66",
+    "pytest>=8.0",
+    "pandas>=3.1.1",
+    "pyyaml>=6.0.3",
+]
+
 [tool.uv]
 package = false

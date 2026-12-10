@@ -1,0 +1,48 @@
+
+name: "m2-v2-conditional-alignment-pilot"
+
+data:
+  root: "."
+  train_split: "train"
+  val_split: "val"
+  encoder: "clip-l14"
+  single_voice_only: true
+
+model:
+  speaker_dim: 2048
+  image_dim: 768
+  hidden_dim: 1024
+  time_dim: 256
+  num_blocks: 4
+  dropout: 0.1
+  cond_dropout: 0.1
+
+diffusion:
+  num_timesteps: 1000
+  beta_start: 0.0001
+  beta_end: 0.02
+
+objective:
+  lambda_cos: 0.1
+  lambda_rank: 1.0
+  lambda_recon: 0.1
+  ranking_margin: 0.02
+  rank_t_min: 400
+  rank_t_max: 850
+  cos_t_max: 700
+
+training:
+  device: "auto"
+  seed: 42
+  epochs: 10
+  batch_size: 64
+  num_workers: 0
+  samples_per_epoch: 4096
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  grad_clip_norm: 1.0
+  character_balanced: true
+  val_one_clip_per_character: true
+
+output:
+  root: "outputs/m2"

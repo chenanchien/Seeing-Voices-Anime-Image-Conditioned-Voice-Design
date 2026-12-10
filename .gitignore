@@ -12,3 +12,25 @@ __pycache__/
 *.pyc
 .DS_Store
 .cache/
+
+# Generated training and evaluation artifacts
+/outputs/
+/colab/**/M2_V7_Full_Test_Results/
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.npy
+
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Notebook temporary files
+.ipynb_checkpoints/
