@@ -1,10 +1,67 @@
-# Anime character art + Japanese voice + CV dataset
+# Seeing Voices: Image-Conditioned Voice Design for Anime Characters
 
-Data collection for the CMU 10-423 Generative AI final project *Seeing Voices: image-conditioned voice design*. For each character we collect official art, Japanese voice clips with transcripts, the voice actor (CV), and gender. **Course research use only.**
+Can a model design a voice for an anime character just from its illustrations? We built a new dataset of **2,571 characters from 10 Japanese-voiced games (361 hours of voice lines, 11,418 official illustrations, 849 voice actors)**, kept CLIP and a zero-shot TTS (Qwen3-TTS) frozen, and trained only a small mapper from image embeddings to the TTS speaker embedding.
 
-Raw media (audio, images) is never committed. The repo holds code, configs, manifests and reports; anyone can rebuild the media locally with the pipeline below.
+Course project for **10-423/623 Generative AI** at Carnegie Mellon University (Fall 2026), by Kevin Chien, Po-Wei Chang and Tianxiang Wang.
 
-## Layout
+**Final report:** [docs/final_report.pdf](docs/final_report.pdf)
+
+## TL;DR
+
+- **Images carry coarse traits, little identity.** Every image-conditioned method matches the speaker's gender as often as the real voice embedding (96 to 98%) and recovers part of pitch (F0 correlation 0.70 to 0.77), but top-5 character retrieval is only 4 to 8%, against 40% for the real embedding.
+- **Objective scores and listeners disagree.** MSE regression (B2) gets the highest speaker similarity, but its voices drift toward one "average voice". The contrastive mapper (M1) tells characters apart best, but collapses male voices to about 100 Hz.
+- **The diffusion prior (M2) is the balanced option.** In a blind listening test it was rated as fitting the art about as well as regression (4.01 vs. 4.17 out of 5), with realistic variety for both genders.
+
+```
+character illustrations ─> CLIP ViT-L/14 (frozen) ─> mapper (trained: B2 / M1 / M2) ─> speaker embedding
+                                                                                          │
+                                         Japanese text ─> Qwen3-TTS (frozen) <────────────┘ ─> speech
+```
+
+| Method | SECS | Top-5 retrieval | Gender agreement | F0 corr. | Listener rating (1 to 5) |
+|---|---|---|---|---|---|
+| Oracle (real embedding) | 0.955 | 40.2% | 98.0% | 0.93 | |
+| B1: VLM description + VoiceDesign | 0.905 | 4.7% | 98.4% | 0.70 | |
+| B2: MSE regression | 0.905 | 4.3% | 96.0% | 0.72 | 4.17 |
+| M1: actor-aware contrastive | 0.880 | 7.5% | 97.6% | 0.77 | 3.48 |
+| M2: conditional diffusion prior | 0.886 | 4.3% | 97.2% | 0.73 | 4.01 |
+
+254 test characters, character-disjoint split. SECS is speaker similarity from an independent verifier (WavLM-Base-Plus-SV). The listening test had two listeners from the team, so read those ratings as preliminary. Full tables and caveats are in the report.
+
+## My contribution (Kevin Chien)
+
+I built the **dataset, the embeddings, the evaluation framework and the listening test**: everything the three model tracks were trained and measured on.
+
+- **Dataset.** One crawler adapter per game, a polite HTTP client (robots.txt, at least 1 s per host, backoff on 429/503), audio cleaning (mono, silence trim, -23 LUFS, 24 and 16 kHz), Whisper language checks and transcription for clips without text, deduplication, and voice actor merging across games.
+- **Leak-free splits.** Outfits and cross-game versions of the same character are grouped with union-find over actor and name, so one character never lands in both train and test; splits are stratified by game and gender.
+- **Shared evaluation.** One scorer re-embeds every method's audio the same way and reports SECS, a gap metric that punishes generic voices, retrieval, seen/unseen actors, gender, F0 and Whisper CER.
+- **Listening test.** A blind web page for "fits the picture" ratings and voice-to-image matching, plus bootstrap analysis.
+
+Teammates: **Po-Wei Chang** designed and trained M1 and every M2 version; **Tianxiang Wang** ran the Qwen3-TTS replication, the B1/B2 baselines and the per-clip speaker embeddings.
+
+## Where to look
+
+| Component | Files |
+|---|---|
+| Crawlers and HTTP client | `src/sources/<game>.py`, `src/common/http.py` |
+| Audio cleaning and language check | `src/clean/audio.py`, `src/clean/langid.py`, `src/clean/finalize.py` |
+| Character-grouped splits | `src/splits.py` |
+| CLIP, WavLM-SV and Qwen speaker embeddings | `src/embed.py`, `src/embed_qwen.py` |
+| Shared scorer (SECS, gap, retrieval, gender, F0, CER) | `src/evaluate.py` |
+| Listening test page and analysis | `listening_test/` |
+| Dataset statistics | `reports/summary.md`, `reports/<game>_stats.md` |
+| M1 (contrastive mapper) and M2 (diffusion prior) | `src/methods/`, `scripts/train_m1.py`, `scripts/train_m2_v7.py` |
+| B1/B2 baselines | `scripts/baselines/` |
+
+## Data and usage
+
+All audio and images belong to their publishers and were used only for non-commercial course research. **This repository holds code, configs, manifests and reports only; no audio or images are committed.** The pipeline below rebuilds the media locally from the original sources.
+
+---
+
+## Data pipeline (operator guide)
+
+### Layout
 
 ```
 configs/<game>.yaml        source URLs, rate limits, category rules
@@ -24,13 +81,13 @@ docs/sources/<game>.md     per-game source survey (URLs, structure, licence, siz
 data/                      gitignored: raw/<game>/, processed/<game>/
 ```
 
-## Setup
+### Setup
 
 ```bash
 uv venv -p 3.12 && uv sync      # no ffmpeg needed (libsndfile decodes mp3)
 ```
 
-## Pipeline (per game)
+### Pipeline (per game)
 
 ```bash
 python -m src.sources.fgo --ids 1 2 11   # pilot on 3 characters (omit --ids for all)
@@ -45,7 +102,7 @@ python -m src.report                     # all games
 
 Every step is idempotent and caches its work, so steps can be rerun at any time. Rerunning an adapter rewrites the clip manifest without quality fields; rerun `finalize` afterwards to restore them.
 
-## Qwen speaker embeddings (per clip)
+### Qwen speaker embeddings (per clip)
 
 M2 trains on the TTS's own speaker embedding of every usable clip (about 155K), not only on the
 character prototypes in `data/embeddings/qwen-speaker-prototypes-10games-raw/`. `src.embed_qwen`
@@ -80,7 +137,7 @@ python -m src.embed_qwen --tars ~/sv-share                  # all clips; rerun t
 `--out` writes somewhere other than `data/embeddings/qwen-spk/`; finished games are skipped and a
 game in progress resumes from its last save (every 2,000 clips).
 
-## Schema
+### Schema
 
 `<game>_characters.jsonl`: one row per character. Fields: `char_uid` (`<game>:<source id>`), `game`, `name_ja/zh/en`, `gender` (female/male/other/unknown, taken from the source or a manual label and never inferred by a model), `gender_source`, `gender_alt`, `cv_name_ja`, `cv_name_zh`, `cv_uid`, `images[{path, kind: base|ascension|skin|other, outfit_name, source_url}]` (all outfits of a character, several images per character), `profile_texts[{lang, kind, condition, text, source_url}]` (official profile text kept verbatim; nothing is generated), `source_urls`.
 
@@ -90,7 +147,7 @@ game in progress resumes from its last save (every 2,000 clips).
 
 Excluded clips stay in the manifest. Duration is not an exclusion reason (all lengths kept for now); `duration_flag` marks `short` (<1 s) and `long` (>15 s) for later filtering or splitting. Exclusion reasons: `battle_shout`, `non_japanese` (Whisper prob ≥ 0.5 on clips ≥ 2 s; ≥ 0.9 when the source text has kana), `nonverbal` (source text 台詞なし), `empty_audio`, `duplicate_audio`, `no_text`, `not_downloaded`, `no_audio_source`, `decode_error`.
 
-## Crawling policy
+### Crawling policy
 
 - Structured APIs come first (Atlas export, MediaWiki `api.php`); HTML scraping is a last resort.
 - robots.txt is checked for every host.
